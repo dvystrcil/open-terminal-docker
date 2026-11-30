@@ -18,7 +18,7 @@ jobs:
     name: Run PR Agent on PRs and comments
     steps:
       - name: PR Agent action
-        uses: qodo-ai/pr-agent@63a6c14855da393b42f8b977509c1c74debd1389 # main
+        uses: qodo-ai/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0 # main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CONFIG.MODEL: "ollama/qwen3.6:35b"
