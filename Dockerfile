@@ -66,7 +66,7 @@ ARG APT_SNAPSHOT_BASE=https://snapshot.debian.org/archive/debian
 # `FROM harbor-core.../ghcr-proxy/open-webui/open-terminal:latest`
 # (see homelab#822). Mirrors upstream's own Dockerfile build steps
 # exactly, substituting a git clone of our fork for `COPY . .`.
-FROM python:3.15.2 AS fork-build
+FROM python:3.15.3 AS fork-build
 ARG APT_SNAPSHOT
 ARG APT_SNAPSHOT_BASE
 
