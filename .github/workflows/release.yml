@@ -86,6 +86,20 @@ jobs:
         run: |
           docker buildx imagetools inspect ${{ env.INTERNAL_REGISTRY }}/${{ env.PROJECT }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
 
+  # AI release notes, in their own job so a slow model never holds up
+  # deploy (which needs only promote). Until 2026-12-09 this was a step in
+  # promote with `curl --max-time 120`, and it failed silently: 10 of the
+  # last 30 releases kept GitHub's generated notes. An empty compare made
+  # gemma4:31b take 246-356 s; with commits, warm calls took up to 66 s, and
+  # a cold load of the 19 GB model pushed five releases past 120 s
+  # (model-testing release_notes_replay, run 48387298207).
+  release-notes:
+    needs: promote
+    runs-on: open-terminal-docker-runner
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
       - name: Generate AI release notes
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -105,21 +119,32 @@ jobs:
             COMMITS="Initial release"
           fi
 
+          # Nothing to describe: a model asked about no commits invents
+          # changes or stalls. GitHub's generated notes stay.
+          if [ -z "$COMMITS" ]; then
+            echo "::notice::No commits since ${PREV_TAG}; keeping GitHub's generated notes."
+            exit 0
+          fi
+
           PROMPT="Write release notes for open-terminal ${TAG}, a self-hosted web terminal Docker image. Based on these commits since ${PREV_TAG}:\n\n${COMMITS}\n\nUse markdown with brief sections (What's Changed, etc.). Be concise and user-focused. Do not include preamble or sign-off."
 
-          NOTES=$(curl -sf --max-time 120 \
+          # 600 s covers a cold load of gemma4:31b plus the slowest warm call.
+          NOTES=$(curl -sf --max-time 600 \
             http://ollama.ollama.svc.cluster.local/api/generate \
             -H "Content-Type: application/json" \
             -d "$(jq -n --arg model "gemma4:31b" --arg prompt "$PROMPT" \
               '{model: $model, prompt: $prompt, stream: false}')" \
-            | jq -r .response)
+            | jq -r '.response // empty') || NOTES=""
 
-          if [ -n "$NOTES" ]; then
-            RELEASE_ID=$(curl -sf -H "$AUTH" "${API}/releases/tags/${TAG}" | jq -r .id)
-            curl -sf -X PATCH -H "$AUTH" -H "Content-Type: application/json" \
-              "${API}/releases/${RELEASE_ID}" \
-              -d "$(jq -n --arg body "$NOTES" '{body: $body}')"
+          if [ -z "$NOTES" ]; then
+            echo "::warning::No AI release notes for ${TAG} (Ollama timed out, failed or answered empty); keeping GitHub's generated notes."
+            exit 0
           fi
+
+          RELEASE_ID=$(curl -sf -H "$AUTH" "${API}/releases/tags/${TAG}" | jq -r .id)
+          curl -sf -X PATCH -H "$AUTH" -H "Content-Type: application/json" \
+            "${API}/releases/${RELEASE_ID}" \
+            -d "$(jq -n --arg body "$NOTES" '{body: $body}')"
 
   # homelab#2320: merge = release = deploy. After promote (the tag must exist
   # in Harbor), release-action's deploy step moves the newTag of
