@@ -33,7 +33,8 @@ jobs:
         id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Fetch secrets from Infisical
+      # Fetch only the secrets each job needs.
+      - name: Fetch HB_USERNAME from Infisical
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
         with:
           method: oidc
@@ -41,6 +42,19 @@ jobs:
           env-slug: prod
           project-slug: homelab-bz-gt
           secret-path: /
+          secret-name: HB_USERNAME
+          export-type: env
+          domain: http://infisical-infisical-standalone-infisical.infisical.svc.cluster.local:8080
+
+      - name: Fetch HB_PASSWORD from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          env-slug: prod
+          project-slug: homelab-bz-gt
+          secret-path: /
+          secret-name: HB_PASSWORD
           export-type: env
           domain: http://infisical-infisical-standalone-infisical.infisical.svc.cluster.local:8080
 
@@ -167,28 +181,16 @@ jobs:
       group: deploy-dvystrcil/open-terminal
       cancel-in-progress: false
     steps:
-      # One named secret per step, never the whole store.
-      - name: Fetch CICD_APP_CLIENT_ID from Infisical
+      # Fetch only the secrets each job needs.
+      - name: Fetch the CICD App pair from Infisical
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
         with:
           method: oidc
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           env-slug: prod
           project-slug: homelab-bz-gt
-          secret-path: /
-          secret-name: CICD_APP_CLIENT_ID
-          export-type: env
-          domain: http://infisical-infisical-standalone-infisical.infisical.svc.cluster.local:8080
-
-      - name: Fetch CICD_APP_PRIVATE_KEY from Infisical
-        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
-        with:
-          method: oidc
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          env-slug: prod
-          project-slug: homelab-bz-gt
-          secret-path: /
-          secret-name: CICD_APP_PRIVATE_KEY
+          secret-path: /ci/cicd-app
+          include-imports: false
           export-type: env
           domain: http://infisical-infisical-standalone-infisical.infisical.svc.cluster.local:8080
 
