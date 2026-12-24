@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 🗑️ **Removed the vendored `open_terminal/` package and its tests** — dead weight now that the actual fixes live in a real fork with a real upstream relationship, not a disconnected local copy that nothing built. `tests/test_actor_env.py` (tests `helpers/bible_bridge.py`, which *is* deployed) is kept; the rest tested only the vendored copy. `pyproject.toml`, `dev.sh`, and `.python-version` (all specific to developing that vendored package) removed too.
 - 🔑 **Ported a homelab-specific fix to the fork** (not submitted upstream -- it's specific to our own GitHub App token-file convention): `refresh_github_token_env()` re-reads the current token from disk into the long-lived Python process's own `os.environ` before every subprocess spawn. Closes a gap `BASH_ENV`-based shell-profile sourcing doesn't cover (the plain-shell and PTY spawn paths never source `/etc/profile.d`). See [dvystrcil/homelab#701](https://github.com/dvystrcil/homelab/issues/701).
 
+### Removed
+
+- 🗑️ **Removed the story-bible HTTP bridge** — `helpers/bible_bridge.py`, its launch in `entrypoint.sh`, and its only client `helpers/git_sync_filter.py` (with the workflow that deployed it). Nothing calls it any more, and nothing listens on port 8765 now. `BRIDGE_TOKEN`, `BRIDGE_PORT` and `BIBLE_ROOT` are ignored if still set. Story-bible repos on the `/home` volume are not touched.
+
 ## [0.20.41] - 2026-07-31
 
 ### Fixed

@@ -43,7 +43,6 @@ A final `apt-get upgrade` is run on top of the upstream base so security patches
   - unset → full egress
   - empty string → block all outbound
   - comma list → only those domains (and subdomains) resolve
-- **Bible bridge launch** — starts `helpers/bible_bridge.py` in the background on `${BRIDGE_PORT:-8765}` (see below). It is started **before** the egress firewall drops `CAP_NET_ADMIN` so it can bind its port.
 
 ### Helpers shipped into `$HOME`
 
@@ -54,23 +53,6 @@ On startup, everything in `/app/helpers/` is copied into the user's home so it i
   ```bash
   ~/create-pr.sh <branch> <commit-msg> <pr-title> <pr-body>
   ```
-
-- [helpers/bible_bridge.py](helpers/bible_bridge.py) — small `http.server`-based HTTP bridge that exposes one or more git-cloned "story bible" projects under `BIBLE_ROOT` (default `/home/u3aa02715/fiction`). It exists so the **Fiction Writing Filter** running in a different (pipelines) pod can read and write bible files across namespace boundaries without sharing a volume. Endpoints:
-
-  | Method | Path | Purpose |
-  |---|---|---|
-  | `GET`  | `/health` | bridge status + list of detected project repos |
-  | `GET`  | `/version` | bridge version (currently `1.1`) |
-  | `GET`  | `/projects` | list project names under `BIBLE_ROOT` |
-  | `GET`  | `/bible?project=…&task_type=…` | read all `bible/*.md` (and `fragments/*.md` for `FRAGMENT` / `BIBLE_UPDATE` tasks) |
-  | `POST` | `/bible/write` | write/append a file, then `git add`/`commit`/`push` |
-  | `POST` | `/bible/pull` | `git pull --ff-only` on a project |
-  | `POST` | `/bible/sync` | `git add -A` + commit + push everything dirty |
-  | `POST` | `/bible/pr` | branch + commit + push + `gh pr create` |
-
-  Path traversal into other directories is blocked via `realpath` containment under `BIBLE_ROOT`. Optional `BRIDGE_TOKEN` enables `Authorization: Bearer …` checks. Configurable with `BIBLE_ROOT`, `BRIDGE_PORT`, `BRIDGE_TOKEN`, `GIT_REMOTE`, `GIT_BRANCH`.
-
-  The bridge is dormant if `BIBLE_ROOT` is empty — it just lists no projects — so the image is harmless to run for non-fiction workloads.
 
 ## Build and run
 
@@ -92,10 +74,6 @@ The wrapper inherits the upstream `CMD ["run"]` and `ENTRYPOINT` chain (now `tin
 | `OPEN_TERMINAL_API_KEY_FILE` | Read the API key from a file (Docker/Kubernetes secret friendly) |
 | `OPEN_TERMINAL_NPM_PACKAGES` | Space-separated npm packages to install at startup |
 | `GH_TOKEN` | Exported into the shell so `gh` is authenticated |
-| `BIBLE_ROOT` | Parent directory of bible-bridge git repos (default `/home/u3aa02715/fiction`) |
-| `BRIDGE_PORT` | Port the bible bridge listens on (default `8765`) |
-| `BRIDGE_TOKEN` | Optional bearer token for the bible bridge |
-| `GIT_REMOTE` / `GIT_BRANCH` | Defaults used by bible-bridge git operations (`origin` / `main`) |
 
 Plus everything upstream exposes: `OPEN_TERMINAL_PACKAGES`, `OPEN_TERMINAL_PIP_PACKAGES`, `OPEN_TERMINAL_MULTI_USER`, `OPEN_TERMINAL_ALLOWED_DOMAINS`, etc.
 
@@ -103,9 +81,8 @@ Plus everything upstream exposes: `OPEN_TERMINAL_PACKAGES`, `OPEN_TERMINAL_PIP_P
 
 ```
 Dockerfile           # builds open_terminal from dvystrcil/open-terminal-app-fork + tooling
-entrypoint.sh        # secrets resolution, dotfile seeding, helpers, egress, bridge
+entrypoint.sh        # secrets resolution, dotfile seeding, helpers, egress
 helpers/
-  bible_bridge.py    # multi-project Story Bible HTTP bridge
   create-pr.sh       # five-step PR workflow
   CONTAINER_TEST_PLAN.md
 ```
