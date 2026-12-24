@@ -2,7 +2,7 @@
 # action — flags sync requests.X / psycopg2.X calls inside `async def`
 # bodies not wrapped in asyncio.to_thread / loop.run_in_executor.
 #
-# Scope: helpers/ (where git_sync_filter.py + bible_bridge.py live).
+# Scope: helpers/ (the Python scripts entrypoint.sh runs).
 
 name: lint-pipelines
 
