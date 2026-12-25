@@ -1,0 +1,29 @@
+name: pip-age-limit-test
+
+# Builds test copies of the Dockerfile to prove that pip refuses releases
+# younger than 7 days, and that a pip too old to do so fails the build
+# (dvystrcil/homelab#3198). See the header of tests/pip-age-limit-test.sh.
+
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - 'tests/pip-age-limit-test.sh'
+      - '.github/workflows/pip-age-limit-test.yaml'
+  workflow_dispatch:
+
+jobs:
+  pip-age-limit:
+    runs-on: open-terminal-docker-runner
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: pip age limit test
+        run: |
+          set -o pipefail
+          tests/pip-age-limit-test.sh | tee pip-age-limit-test.out
+
+      - name: Assert the test completed
+        run: test "$(tail -n 1 pip-age-limit-test.out)" = PIP-AGE-LIMIT-TEST-OK

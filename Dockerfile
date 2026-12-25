@@ -110,7 +110,15 @@ RUN curl -fsSL https://get.docker.com | sh
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir \
+# --uploaded-prior-to P7D, on every pip install in this file: pip refuses any
+# release younger than 7 days (homelab#3198). Use the flag, not
+# PIP_UPLOADED_PRIOR_TO: a pip older than 26.1 rejects the flag and fails the
+# build, but can ignore the variable. The flag also stays out of the image, so
+# pip at run time (OPEN_TERMINAL_PIP_PACKAGES, users) has no limit, as before.
+# To take one security fix younger than 7 days, put this line above the RUN
+# that installs the package. Remove it when the release is 7 days old.
+#   RUN pip install --no-cache-dir --uploaded-prior-to P0D --no-deps "<package>==<version>"
+RUN pip install --no-cache-dir --uploaded-prior-to P7D \
     numpy pandas scipy scikit-learn \
     matplotlib seaborn plotly \
     jupyter ipython \
@@ -135,7 +143,7 @@ RUN echo "Building open-terminal-app-fork ref=${FORK_REF} sha=${FORK_SHA:-unpinn
     && git clone --branch "${FORK_REF}" --depth 1 \
         https://github.com/dvystrcil/open-terminal-app-fork.git /build \
     && cd /build \
-    && pip install --no-cache-dir . \
+    && pip install --no-cache-dir --uploaded-prior-to P7D . \
     && cp "$(readlink -f "$(which python3)")" /usr/local/bin/python3-ot \
     && setcap cap_setgid+ep /usr/local/bin/python3-ot \
     && sed -i "1s|.*|#!/usr/local/bin/python3-ot|" "$(which open-terminal)" \
@@ -211,7 +219,7 @@ RUN apt-get update --error-on=any -o Acquire::Retries=3 && apt-get install -y --
     && cp /usr/local/share/apt-snapshot-pin/debian.sources.orig /etc/apt/sources.list.d/debian.sources \
     && rm -rf /usr/local/share/apt-snapshot-pin
 
-RUN pip3 install --no-cache-dir PyJWT cryptography --break-system-packages    
+RUN pip3 install --no-cache-dir --uploaded-prior-to P7D PyJWT cryptography --break-system-packages    
 
 # ACT — run GitHub Actions workflows locally
 RUN curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/nektos/act/master/install.sh | bash -s -- -b /usr/local/bin
